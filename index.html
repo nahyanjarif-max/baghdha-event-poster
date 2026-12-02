@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#073f3a">
+<title>সেরাদের সেরা — পোস্টার তৈরি</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1ef;color:#173b37;font-family:"Noto Sans Bengali",sans-serif}
+main{max-width:920px;margin:0 auto;padding:22px 16px 40px}
+header{text-align:center;margin-bottom:18px}h1{font-size:24px;margin:0 0 5px}header p{margin:0;color:#65736f;font-size:14px}
+.panel{background:#fff;border:1px solid #dce5e1;border-radius:18px;padding:18px;box-shadow:0 8px 28px #143c3210}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+input{width:100%;padding:12px;border:1px solid #cbd8d3;border-radius:10px;font:inherit;font-size:15px}
+input[type=file]{background:#f8faf9}
+button{border:0;border-radius:11px;padding:13px 18px;font:700 15px "Noto Sans Bengali";cursor:pointer}
+.primary{background:#07554b;color:white;width:100%}.secondary{background:#e8f0ed;color:#16483f}
+.actions{display:flex;gap:10px;margin-top:12px}.actions button{flex:1}
+#status{font-size:13px;color:#64746f;min-height:22px;margin:10px 0 0}
+.preview{margin-top:18px;text-align:center}
+canvas{width:100%;height:auto;max-width:540px;border-radius:10px;box-shadow:0 10px 30px #122b251f;background:#e9eeeb}
+.note{font-size:12px;color:#71807b;line-height:1.7;margin:12px 2px 0}
+@media(max-width:560px){.fields{grid-template-columns:1fr}.panel{padding:14px}main{padding:16px 10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>সেরাদের সেরা — পোস্টার তৈরি</h1>
+<p>বাগধা কওমী মাদ্রাসার অনুষ্ঠানের জন্য ব্যক্তিগত পোস্টার</p>
+</header>
+<section class="panel">
+<div class="fields">
+<div>
+<label for="studentName">ছাত্রের নাম</label>
+<input id="studentName" maxlength="42" placeholder="আপনার নাম লিখুন">
+</div>
+<div>
+<label for="className">জামাতের নাম</label>
+<input id="className" maxlength="32" placeholder="আপনার জামাত লিখুন">
+</div>
+<div style="grid-column:1/-1">
+<label for="photo">নিজের ছবি আপলোড করুন</label>
+<input id="photo" type="file" accept="image/*">
+</div>
+</div>
+<button class="primary" id="make">ব্যাকগ্রাউন্ড কেটে পোস্টার তৈরি করুন</button>
+<div id="status" role="status">ছবি, নাম ও জামাত দিয়ে তৈরি করুন। প্রথমবার ব্যাকগ্রাউন্ড কাটার মডেল ডাউনলোড হতে কিছুটা সময় লাগতে পারে।</div>
+<div class="actions">
+<button class="secondary" id="download" disabled>PNG ডাউনলোড</button>
+<button class="secondary" id="reset">রিসেট</button>
+</div>
+<div class="preview"><canvas id="poster" width="1080" height="1350" aria-label="পোস্টারের প্রিভিউ"></canvas></div>
+<p class="note">গোপনীয়তা: ছবি আপনার ব্রাউজারেই প্রসেস হয়; এই ওয়েবসাইটে কোনো ছবি আপলোড/সংরক্ষণ করা হয় না। ব্যাকগ্রাউন্ড কাটার জন্য প্রয়োজনীয় মডেল প্রথমবার ইন্টারনেট থেকে নামবে। ভালো ফলের জন্য পরিষ্কার, সামনে থেকে তোলা, এক ব্যক্তির ছবি দিন।</p>
+</section>
+</main>
+<script type="module">
+const canvas=document.getElementById('poster'),ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status'),makeBtn=document.getElementById('make'),downloadBtn=document.getElementById('download');
+const logo=new Image();logo.src='./assets/event-logo.png';
+let selectedFile=null,cutout=null,ready=false;
+document.getElementById('photo').addEventListener('change',e=>{selectedFile=e.target.files?.[0]||null;cutout=null;ready=false;downloadBtn.disabled=true;statusEl.textContent=selectedFile?'ছবি নির্বাচন হয়েছে। এখন পোস্টার তৈরি করুন।':'ছবি নির্বাচন করুন।';});
+const $=id=>document.getElementById(id);
+const bn=s=>s;
+function roundedRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
+function drawPoster(person){
+ const c=ctx;c.clearRect(0,0,1080,1350);
+ // soft pale textured background
+ let g=c.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#f4f5f2');g.addColorStop(.55,'#e9eeeb');g.addColorStop(1,'#f7f5ec');c.fillStyle=g;c.fillRect(0,0,1080,1350);
+ c.save();c.globalAlpha=.18;c.strokeStyle='#b9c7c1';c.lineWidth=2;
+ for(let x=-500;x<1500;x+=95){c.beginPath();c.moveTo(x,0);c.lineTo(x+330,1350);c.stroke();}
+ for(let y=30;y<1400;y+=95){c.beginPath();c.moveTo(0,y);c.lineTo(1080,y-160);c.stroke();}c.restore();
+ // subtle teal edge wash
+ let edge=c.createRadialGradient(0,0,20,0,0,440);edge.addColorStop(0,'#7aa39a66');edge.addColorStop(1,'#7aa39a00');c.fillStyle=edge;c.fillRect(0,0,1080,500);
+ // event logo at fixed top position
+ if(logo.complete&&logo.naturalWidth){const maxW=500,maxH=270,scale=Math.min(maxW/logo.width,maxH/logo.height);c.drawImage(logo,(1080-logo.width*scale)/2,14,logo.width*scale,logo.height*scale);}
+ // main green shape
+ c.save();roundedRect(c,62,305,700,790,112);c.fillStyle='#06463f';c.fill();c.clip();
+ let green=c.createLinearGradient(80,300,700,1100);green.addColorStop(0,'#08766c');green.addColorStop(.48,'#07564e');green.addColorStop(1,'#032f2d');c.fillStyle=green;c.fillRect(62,305,700,790);
+ // crowd-like subtle dots texture
+ c.globalAlpha=.13;for(let i=0;i<900;i++){let x=80+Math.random()*660,y=380+Math.random()*680;c.fillStyle=i%2?'#a7d0c4':'#d7e8df';c.beginPath();c.arc(x,y,1+Math.random()*2,0,Math.PI*2);c.fill();}c.restore();
+ // gold shape behind portrait
+ c.save();roundedRect(c,455,285,590,810,130);c.fillStyle='#ffd979';c.fill();c.restore();
+ // date/time block
+ c.textAlign='left';c.fillStyle='#fff';c.font='900 150px "Noto Sans Bengali"';c.fillText('১০',115,565);
+ c.font='600 62px "Noto Sans Bengali"';c.fillText('ডিসেম্বর',365,492);
+ c.font='600 56px "Noto Sans Bengali"';c.fillText('২০২৬',370,558);
+ c.fillStyle='#ffe000';c.font='900 82px "Noto Sans Bengali"';c.fillText('বৃহস্পতিবার',105,690);
+ c.fillStyle='#fff';c.font='600 64px "Noto Sans Bengali"';c.fillText('বাদ মাগরিব',145,780);
+ // student cutout, contained on right
+ if(person){const maxW=670,maxH=825,scale=Math.min(maxW/person.width,maxH/person.height);const w=person.width*scale,h=person.height*scale;c.drawImage(person,1080-w+20,300+(790-h),w,h);}
+ // name badge
+ c.fillStyle='#f12828';roundedRect(c,610,930,245,58,18);c.fill();
+ c.textAlign='center';c.fillStyle='#fff';c.font='700 43px "Noto Sans Bengali"';c.fillText('অংশগ্রহণকারী',732,975);
+ c.fillStyle='#fff';roundedRect(c,505,990,545,70,22);c.fill();
+ c.fillStyle='#07534a';c.font='700 39px "Noto Sans Bengali"';
+ let name=$('studentName').value.trim()||'ছাত্রের নাম';let cls=$('className').value.trim()||'জামাতের নাম';
+ let label=name+'  ('+cls+')';while(c.measureText(label).width>510&&c.font.match(/\d+/)){let sz=parseInt(c.font.match(/\d+/)[0])-1;if(sz<25)break;c.font=`700 ${sz}px "Noto Sans Bengali"`;}
+ c.fillText(label,777,1037);
+ // location separator and pin
+ c.strokeStyle='#07554b';c.lineWidth=3;c.beginPath();c.moveTo(160,1145);c.lineTo(920,1145);c.stroke();
+ c.fillStyle='#07554b';c.beginPath();c.arc(540,1145,24,0,Math.PI*2);c.fill();c.fillStyle='#edf2ee';c.beginPath();c.arc(540,1145,9,0,Math.PI*2);c.fill();
+ c.textAlign='center';c.fillStyle='#07534a';c.font='700 39px "Noto Sans Bengali"';c.fillText('বাগধা কওমী মাদ্রাসা, আগৈলঝাড়া, বরিশাল',540,1210);
+ // slogan banner
+ c.save();c.fillStyle='#06483f';c.beginPath();c.moveTo(120,1245);c.lineTo(960,1245);c.lineTo(930,1330);c.lineTo(150,1330);c.closePath();c.fill();c.restore();
+ c.textAlign='center';c.font='700 43px "Noto Sans Bengali"';c.fillStyle='#fff';c.fillText('আমি আসছি,',355,1305);
+ c.fillStyle='#ffd52b';c.fillText('আপনি',550,1305);c.fillStyle='#fff';c.fillText('আসছেন তো?',755,1305);
+}
+function preview(){drawPoster(cutout);ready=!!cutout;downloadBtn.disabled=!ready;}
+if(logo.complete)drawPoster(null);else logo.onload=()=>drawPoster(null);
+$('studentName').addEventListener('input',()=>{if(ready)preview()});
+$('className').addEventListener('input',()=>{if(ready)preview()});
+makeBtn.addEventListener('click',async()=>{
+ if(!selectedFile){statusEl.textContent='আগে ছাত্রের ছবি নির্বাচন করুন।';return;}
+ if(!('createImageBitmap'in window)){statusEl.textContent='এই ব্রাউজারে ছবি প্রসেস করা যাচ্ছে না। Chrome-এর নতুন সংস্করণ ব্যবহার করুন।';return;}
+ makeBtn.disabled=true;downloadBtn.disabled=true;statusEl.textContent='ছবির ব্যাকগ্রাউন্ড কাটা হচ্ছে… প্রথমবার সময় লাগতে পারে।';
+ try{
+   const {removeBackground}=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+   const blob=await removeBackground(selectedFile,{progress:(key,current,total)=>{if(total)statusEl.textContent=`ব্যাকগ্রাউন্ড কাটার মডেল প্রস্তুত হচ্ছে… ${Math.round(current/total*100)}%`;},output:{format:'image/png'}});
+   const url=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{cutout=img;preview();URL.revokeObjectURL(url);statusEl.textContent='পোস্টার তৈরি হয়েছে। PNG ডাউনলোড করতে চাপ দিন।';makeBtn.disabled=false;};img.onerror=()=>{URL.revokeObjectURL(url);throw new Error('ছবিটি খোলা যায়নি।');};img.src=url;
+ }catch(err){console.error(err);statusEl.textContent='ব্যাকগ্রাউন্ড কাটতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন।';makeBtn.disabled=false;}
+});
+downloadBtn.addEventListener('click',()=>{if(!ready)return;const a=document.createElement('a');a.download='baghdha-event-poster.png';a.href=canvas.toDataURL('image/png');a.click();});
+$('reset').addEventListener('click',()=>{$('studentName').value='';$('className').value='';$('photo').value='';selectedFile=null;cutout=null;ready=false;downloadBtn.disabled=true;drawPoster(null);statusEl.textContent='ফর্ম রিসেট হয়েছে।';});
+</script>
+</body></html>
